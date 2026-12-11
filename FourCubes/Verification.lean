@@ -1,8 +1,12 @@
-import FourCubes.Coverage
+module
+
+public import FourCubes.Coverage
+
+@[expose] public section
 
 namespace FourCubes
 
-private def paperInputs : Parameters ℤ :=
+def paperInputs : Parameters ℤ :=
   ⟨-2, 3, -1, 3, -4, 3, -2, -3, -2, 4, 1⟩
 
 example : formula paperInputs = ⟨3, -6, 4, 5⟩ := by rfl

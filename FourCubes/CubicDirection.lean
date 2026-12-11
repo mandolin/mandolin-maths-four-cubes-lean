@@ -1,5 +1,9 @@
-import FourCubes.CommonFactor
-import FourCubes.Ordered
+module
+
+public import FourCubes.CommonFactor
+public import FourCubes.Ordered
+
+@[expose] public section
 
 namespace FourCubes
 namespace Recovery

@@ -1,5 +1,9 @@
-import FourCubes.CommonFactor
-import Mathlib.Tactic.Linarith
+module
+
+public import FourCubes.CommonFactor
+public import Mathlib.Tactic.Linarith
+
+@[expose] public section
 
 /-!
 # The Eisenstein norm and congruence direction
@@ -36,7 +40,7 @@ private theorem intNorm_zero {x : Eisenstein ℤ} (h : intNorm x = 0) :
   have h₂ : x.re ^ 2 = 0 := by simpa [intNorm, hi] using h
   exact Eisenstein.ext ((mul_eq_zero.mp (by simpa [pow_two] using h₂)).elim id id) hi
 
-private def nearest (u n : ℤ) : ℤ := (2*u+n) / (2*n)
+def nearest (u n : ℤ) : ℤ := (2*u+n) / (2*n)
 
 private theorem nearest_bounds (u : ℤ) {n : ℤ} (hn : 0 < n) :
     -n ≤ 2*(u-n * nearest u n) ∧ 2*(u-n * nearest u n) ≤ n := by
@@ -84,7 +88,7 @@ private theorem exists_small_remainder (x g : Eisenstein ℤ) (hg : 0 < intNorm 
   rw [hnorm] at hmul
   nlinarith [sq_pos_of_pos (show 0 < n from hg)]
 
-private def inKernel (d z : ℤ) (x : Eisenstein ℤ) : Prop :=
+def inKernel (d z : ℤ) (x : Eisenstein ℤ) : Prop :=
   d ∣ x.re + z*x.im
 
 private theorem inKernel_sub {d z : ℤ} {x y : Eisenstein ℤ}
@@ -150,7 +154,7 @@ private theorem exists_kernel_generator {d z : ℤ} (hd : 0 < d) (hz : d ∣ z^2
     simp only [sub_im, scalar] at him
     omega
 
-private def det (x y : Eisenstein ℤ) : ℤ := x.re*y.im-x.im*y.re
+def det (x y : Eisenstein ℤ) : ℤ := x.re*y.im-x.im*y.re
 
 private theorem det_mul (g x y : Eisenstein ℤ) :
     det (g*x) (g*y) = intNorm g * det x y := by

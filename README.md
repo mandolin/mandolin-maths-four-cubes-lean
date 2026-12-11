@@ -1,18 +1,30 @@
 # Four-cube equation in Lean
 
-This standalone Lake project accompanies the [English preprint v1.2](https://mandolin.github.io/mandolin-maths-base/four-cubes/four-cubes-v1.2-en.pdf). It verifies that the eleven-parameter formula produces solutions and that every ordered integer solution is obtained in one of the three fixed cyclic output orders.
+Companion to Wang Mite's [Hexagon preprint](https://hexagonmath.org/2612.00824v1) and [English preprint v1.2](https://mandolin.github.io/mandolin-maths-base/four-cubes/four-cubes-v1.2-en.pdf).
 
-Install [Elan](https://github.com/leanprover/elan), then run from this directory:
+**Status: Palomar migration candidate.** This branch is not a registry-certified formalization. The exact original Lean 4.30 project is preserved in [the imported commit](https://github.com/mandolin/mandolin-maths-four-cubes-lean/commit/12aaf128e83eef0a92dce2ebc41b719478c0ea8e).
 
-~~~
-lake exe cache get Mathlib.Algebra.MvPolynomial.Eval Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Data.Int.ModEq Mathlib.Data.Nat.Prime.Int Mathlib.RingTheory.Coprime.Lemmas Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith
-lake build
-~~~
+## Scope
 
-The Lean toolchain and Mathlib revision are pinned in the project. The cache command fetches compiled dependencies to speed up the build.
+- `FourCubes.Palomar.formula_sound`: the explicit eleven-parameter map always yields a solution of x³+y³+z³+w³=0, for arbitrary integer inputs.
+- `FourCubes.Palomar.complete_ordered_solution`: every ordered integer solution is a value of that map or one of its two fixed rotations.
+- The inverse proves existence, not an executable inverse algorithm. The fixed-order map-count lower bound and the minimum-parameter lower bound are not verified by these claims.
 
-- [Forward.lean](FourCubes/Forward.lean) proves the polynomial identity.
-- [Coverage.lean](FourCubes/Coverage.lean) proves ordered coverage, including the equivalence in `ordered_four_cube_equation`.
-- [Verification.lean](FourCubes/Verification.lean) contains example checks.
+`Challenge.lean` independently defines the concrete polynomial map and contains only the two intentional theorem placeholders. Its imports are from Mathlib, not this project. `Solution.lean` imports the migrated proofs, not the Challenge.
 
-The coverage theorem states existence of a preimage. The minimum-parameter lower bound is outside the scope of this Lean project.
+## Reproduce
+
+The selected Lean version is 4.35.0, with Mathlib pinned to `56a005855ea17e0b0958f73ec801ae140b0a1679`. Install Elan and run from the repository root:
+
+```sh
+bash scripts/verify.sh
+bash scripts/verify-comparator.sh
+```
+
+Comparator needs a functioning Linux bubblewrap sandbox and the bundled independent kernels; use a suitable Linux runner or WSL. A local build alone does not create a Palomar record. The migration is subject to the release gates in [MIGRATION.md](MIGRATION.md).
+
+## Provenance and registration
+
+The original source is [the website repository's fixed snapshot](https://github.com/mandolin/mandolin-maths-base/tree/a61886fc95077e9b9347d11a60137ee7dfdd3755/formalization/four-cubes). The original proof bodies are preserved; the module headers and visibility of definitions are adapted. See `source-lock.json`.
+
+After author confirmation of the code license and contributor/workflow metadata, and successful builds and independent verification, register the final pinned commit at [Palomar](https://submit.palomar-registry.org/), then link the accepted record to [Hexagon Formalizations](https://hexagonmath.org/2612.00824v1#formalizations).

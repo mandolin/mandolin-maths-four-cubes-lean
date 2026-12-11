@@ -1,7 +1,11 @@
-import FourCubes.Forward
-import Mathlib.Data.Nat.Prime.Int
-import Mathlib.RingTheory.Coprime.Lemmas
-import Mathlib.Tactic.LinearCombination
+module
+
+public import FourCubes.Forward
+public import Mathlib.Data.Nat.Prime.Int
+public import Mathlib.RingTheory.Coprime.Lemmas
+public import Mathlib.Tactic.LinearCombination
+
+@[expose] public section
 
 /-!
 # The exact content of the auxiliary cubic

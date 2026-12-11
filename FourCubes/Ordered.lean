@@ -1,6 +1,10 @@
-import FourCubes.Forward
-import Mathlib.Data.Int.ModEq
-import Mathlib.Tactic.LinearCombination
+module
+
+public import FourCubes.Forward
+public import Mathlib.Data.Int.ModEq
+public import Mathlib.Tactic.LinearCombination
+
+@[expose] public section
 
 namespace FourCubes
 namespace Recovery
@@ -11,7 +15,7 @@ def GoodOrder (q : Quadruple ℤ) : Prop :=
   q.x + q.z ≡ -q.y - q.w [ZMOD 3] ∧
   ¬ q.x + q.z ≡ 0 [ZMOD 3]
 
-private def res (x : ℤ) : Fin 3 :=
+def res (x : ℤ) : Fin 3 :=
   ⟨(x % 3).toNat, by
     have h₀ := Int.emod_nonneg x (by decide : (3 : ℤ) ≠ 0)
     have h₁ := Int.emod_lt_of_pos x (by decide : (0 : ℤ) < 3)
@@ -25,7 +29,7 @@ private theorem res_mod (x : ℤ) : x ≡ ((res x).val : ℤ) [ZMOD 3] := by
   unfold Int.ModEq
   rw [res_val, Int.emod_emod]
 
-private def signed (a : Fin 3) : ℤ := if a.val = 2 then -1 else a.val
+def signed (a : Fin 3) : ℤ := if a.val = 2 then -1 else a.val
 
 private theorem signed_bounds : ∀ a : Fin 3, -1 ≤ signed a ∧ signed a ≤ 1 := by decide
 
@@ -55,7 +59,7 @@ private theorem signed_balance (q : Quadruple ℤ) (h : q.cubeSum = 0) :
   have h4 := signed_bounds (res q.w)
   omega
 
-private def fromResidues (a b c d : Fin 3) : Quadruple ℤ :=
+def fromResidues (a b c d : Fin 3) : Quadruple ℤ :=
   ⟨a.val,b.val,c.val,d.val⟩
 
 private theorem finite_order :

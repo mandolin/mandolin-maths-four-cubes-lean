@@ -1,6 +1,10 @@
-import Mathlib.Algebra.MvPolynomial.Eval
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
+module
+
+public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.Ring
+
+@[expose] public section
 
 /-!
 # The eleven-parameter four-cube formula
@@ -146,7 +150,7 @@ theorem cubeSum_map [CommRing R] [CommRing S] (f : R →+* S) (q : Quadruple R) 
 
 end Quadruple
 
-private structure SixFactors (R : Type*) where
+structure SixFactors (R : Type*) where
   h1 : Eisenstein R
   h2 : Eisenstein R
   h3 : Eisenstein R
@@ -163,38 +167,38 @@ def Parameters.d2 (p : Parameters R) : R := norm p.r2 p.s2
 def Parameters.d3 (p : Parameters R) : R := norm p.r3 p.s3
 def Parameters.D (p : Parameters R) : R := p.d1 * p.d2 * p.d3
 
-private def v1 (r s : R) : Triple R := ⟨r, s, 0⟩
-private def v2 (r s : R) : Triple R := ⟨r, s, r + s⟩
-private def v3 (r s : R) : Triple R := ⟨r, r, -s⟩
+def v1 (r s : R) : Triple R := ⟨r, s, 0⟩
+def v2 (r s : R) : Triple R := ⟨r, s, r + s⟩
+def v3 (r s : R) : Triple R := ⟨r, r, -s⟩
 
-private def line1 (x : Triple R) : Eisenstein R :=
+def line1 (x : Triple R) : Eisenstein R :=
   scalar x.a - omega * scalar x.b
 
-private def line2 (x : Triple R) : Eisenstein R :=
+def line2 (x : Triple R) : Eisenstein R :=
   line1 x + (omega - scalar 1) * scalar x.c
 
-private def line3 (x : Triple R) : Eisenstein R :=
+def line3 (x : Triple R) : Eisenstein R :=
   line1 x + (omega - conj omega) * scalar x.c
 
-private def line4 (x : Triple R) : Eisenstein R :=
+def line4 (x : Triple R) : Eisenstein R :=
   line1 x + (conj omega - scalar 1) * scalar x.c
 
-private def line5 (x : Triple R) : Eisenstein R :=
+def line5 (x : Triple R) : Eisenstein R :=
   scalar x.b + omega * scalar x.c
 
-private def line6 (x : Triple R) : Eisenstein R :=
+def line6 (x : Triple R) : Eisenstein R :=
   scalar x.a + conj omega * scalar x.c
 
-private def lines (x : Triple R) : SixFactors R :=
+def lines (x : Triple R) : SixFactors R :=
   ⟨line1 x, line2 x, line3 x, line4 x, line5 x, line6 x⟩
 
 /-- One row of equation (2), with the conjugated factor from the j-th pair. -/
-private def lift (z : Triple R) (eBar beta : Eisenstein R) (d t : R)
+def lift (z : Triple R) (eBar beta : Eisenstein R) (d t : R)
     (v pi pj : Triple R) (line : Triple R → Eisenstein R) : Eisenstein R :=
   eBar * beta * (scalar d * line z + scalar t * line v) +
     scalar (t * d) * (beta * line pi + eBar * line pj)
 
-private def factors (p : Parameters R) : SixFactors R :=
+def factors (p : Parameters R) : SixFactors R :=
   let z : Triple R := ⟨p.u, p.v, p.n⟩
   let e1 := generator p.r1 p.s1
   let e2 := generator p.r2 p.s2
@@ -206,7 +210,7 @@ private def factors (p : Parameters R) : SixFactors R :=
     lift z (conj e2) (conj e3) p.d1 p.t (v1 p.r1 p.s1) (v2 1 0) (v3 1 0) line5,
     lift z (conj e2) e3 p.d1 p.t (v1 p.r1 p.s1) (v2 1 0) (v3 1 0) line6⟩
 
-private def products (h : SixFactors R) : Quadruple R :=
+def products (h : SixFactors R) : Quadruple R :=
   ⟨lambda (conj h.h1 * h.h3 * h.h6), -lambda (conj h.h2 * h.h4 * conj h.h6),
     -lambda (h.h1 * conj h.h4 * conj h.h5), lambda (h.h2 * conj h.h3 * h.h5)⟩
 
@@ -355,7 +359,7 @@ theorem formula_mul_D (p : Parameters R) :
 
 end Formula
 
-private def Parameters.map {R S : Type*} (f : R → S) (p : Parameters R) : Parameters S :=
+def Parameters.map {R S : Type*} (f : R → S) (p : Parameters R) : Parameters S :=
   ⟨f p.u, f p.v, f p.n, f p.r1, f p.s1, f p.r2, f p.s2,
     f p.r3, f p.s3, f p.t, f p.k⟩
 
@@ -372,10 +376,10 @@ private theorem formula_map {R S : Type*} [CommRing R] [CommRing S]
       Eisenstein.sub_re, Eisenstein.sub_im, map_add, map_sub, map_mul, map_pow,
       map_neg, map_zero, map_one, map_ofNat]
 
-private def Parameters.ofValues {R : Type*} (x : Fin 11 → R) : Parameters R :=
+def Parameters.ofValues {R : Type*} (x : Fin 11 → R) : Parameters R :=
   ⟨x 0, x 1, x 2, x 3, x 4, x 5, x 6, x 7, x 8, x 9, x 10⟩
 
-private def Parameters.values {R : Type*} (p : Parameters R) (i : Fin 11) : R :=
+def Parameters.values {R : Type*} (p : Parameters R) (i : Fin 11) : R :=
   match i.val with
   | 0 => p.u
   | 1 => p.v
@@ -389,7 +393,7 @@ private def Parameters.values {R : Type*} (p : Parameters R) (i : Fin 11) : R :=
   | 9 => p.t
   | _ => p.k
 
-private noncomputable def indeterminates : Parameters (MvPolynomial (Fin 11) ℤ) :=
+noncomputable def indeterminates : Parameters (MvPolynomial (Fin 11) ℤ) :=
   Parameters.ofValues MvPolynomial.X
 
 private theorem indeterminates_D_ne_zero : indeterminates.D ≠ 0 := by

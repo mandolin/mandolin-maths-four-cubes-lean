@@ -1,0 +1,72 @@
+# Candidate metadata: final license, authorship/workflow and verification
+# status require the responsible maintainer's confirmation before submission.
+version: "v0.4"
+project:
+  name: "A Complete Integer Polynomial Parametrization of the Four-Cube Equation"
+  description: >-
+    The explicit eleven-parameter polynomial map from the cited preprint
+    gives integer solutions to the four-cube equation, and its three fixed
+    cyclic output orders cover every ordered integer solution.
+  authors:
+    - "Wang Mite"
+  responsible_maintainers:
+    - "Wang Mite"
+  license: "PENDING-AUTHOR-APPROVAL"
+classification:
+  arxiv: ["math.NT", "math.LO"]
+  msc2020: ["11D25", "11D85", "03B35"]
+sources:
+  - title: "A Complete Integer Polynomial Parametrization of the Four-Cube Equation"
+    authors: ["Wang Mite"]
+    id: "https://hexagonmath.org/2612.00824v1"
+    type: "paper"
+    location: "https://mandolin.github.io/mandolin-maths-base/four-cubes/four-cubes-v1.2-en.pdf"
+    relationship: "formalizes"
+    note: "Section 1 main theorem and explicit formula G; preprint v1.2. The lower bounds on fixed maps and parameters are outside the submitted scope."
+related_formalizations:
+  - id: "https://github.com/mandolin/mandolin-maths-base/tree/a61886fc95077e9b9347d11a60137ee7dfdd3755/formalization/four-cubes"
+    relationship: "adapts"
+    note: "Pinned original proof development."
+status:
+  scope: >-
+    Forward soundness and exact ordered integer coverage by the concrete map
+    and two rotations, including degenerate inputs, all signs and
+    nonprimitive solutions. The inverse is an existence theorem, not an
+    executable recovery algorithm. No minimality result is claimed.
+  # Counts are a static source inventory, not a completed kernel audit.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT (GPT-6.2)"]
+      framework: "ChatGPT-assisted migration and registry preparation"
+      tool_setup: "Copy of pinned proof sources, module visibility port, independent statement extraction, metadata and verification scripts. Original formalization workflow remains to be confirmed."
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "ChatGPT environment; no local Lean compiler available"
+      prompting_notes: "Preserve exact formula, all quantifiers, rotations and scope."
+  spend_usd: "not tracked"
+  notes: "Confirm attribution and original human/AI contributions before registration."
+fidelity:
+  divergences: "No intended weakening of the two selected claims. Fixed-order and minimum-parameter lower bounds are omitted. The toolchain and module visibility are changed and require fresh verification."
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: "Static source-level migration only at this commit. Build, axiom audit and independent comparison are release gates."
+alignment:
+  namespace: "FourCubes.Palomar"
+  statements:
+    - source: "Section 1, soundness of the explicit map G"
+      lean: "FourCubes.Palomar.formula_sound"
+      module: "Solution"
+      status: "adapted"
+      note: "Direct invocation of FourCubes.formula_cubeSum."
+    - source: "Section 1, equality of S and the three ranges"
+      lean: "FourCubes.Palomar.complete_ordered_solution"
+      module: "Solution"
+      status: "adapted"
+      note: "Direct invocation of FourCubes.ordered_four_cube_equation."
+acknowledgements: "Lean, Mathlib, the Palomar Registry and contributors to the original proof development."

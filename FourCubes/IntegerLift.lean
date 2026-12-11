@@ -1,4 +1,8 @@
-import FourCubes.EisensteinNorm
+module
+
+public import FourCubes.EisensteinNorm
+
+@[expose] public section
 
 namespace FourCubes
 namespace Recovery

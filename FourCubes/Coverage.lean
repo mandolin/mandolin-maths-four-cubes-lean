@@ -1,5 +1,9 @@
-import FourCubes.CubicDirection
-import FourCubes.IntegerLift
+module
+
+public import FourCubes.CubicDirection
+public import FourCubes.IntegerLift
+
+@[expose] public section
 
 namespace FourCubes
 namespace Quadruple
