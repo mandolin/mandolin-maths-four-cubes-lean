@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Query live environments and existing project job only
+      - name: Read only live verification and public goal visibility
         env:
           PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
         run: |
@@ -77,5 +77,40 @@ jobs:
           records=call('/definitions?definition_name=FourCubes_Forward&env=0df444a360eaa60ab8c11dca51a86af692955474&include_deprecated=true&limit=2',token=token)
           rows=records.get('definitions',[])
           print('PROJECT_DEFINITION_REPORT='+json.dumps({'exact_matches':sum(isinstance(x,dict) and x.get('definition_name')==name for x in rows), 'private_matches':sum(isinstance(x,dict) and x.get('definition_name')==name and x.get('visibility')=='private' for x in rows)}))
+          # Inspect the exact goal in the authenticated catalog, then check
+          # its public page with a separate request that carries NO token.
+          from urllib.parse import urlencode
+          goal='FourCubes.ordered_four_cube_equation'
+          data=call('/theorems?'+urlencode({'theorem_name':goal,'env':'0df444a360eaa60ab8c11dca51a86af692955474','include_deprecated':'true','limit':2}),token=token)
+          matches=[x for x in data.get('theorems',[]) if x.get('theorem_name')==goal]
+          summary={'exact_matches':len(matches)}
+          if len(matches)==1:
+              row=matches[0]
+              visibility=row.get('visibility')
+              summary.update({'visibility':visibility if visibility in ('public','private') else 'unknown','status':row.get('status') if row.get('status') in ('Open','Proved','Disproved') else 'unknown'})
+              # Never expose a private identifier in CI logs.
+              if visibility=='public':
+                  ident=row.get('theorem_id','')
+                  if re.fullmatch(r'[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}',ident):
+                      summary['public_theorem_id']=ident
+                      for route in ['/theorem/','/theorems/','/api/v1/theorems/']:
+                          url='https://prove2.me'+route+ident
+                          try:
+                              req=urllib.request.Request(url,headers={'Accept':'text/html,application/json'})
+                              with opener.open(req,timeout=30) as res:
+                                  content=res.read(2_000_000).decode('utf-8',errors='replace')
+                                  summary[route]={'http':res.status,'contains_goal':goal in content,'contains_title':'Complete integer polynomial parametrization of the four-cube equation' in content}
+                          except urllib.error.HTTPError as exc:
+                              summary[route]={'http':exc.code}
+                          except (urllib.error.URLError,TimeoutError):
+                              summary[route]={'http':'unavailable'}
+          print('PUBLIC_GOAL_REPORT='+json.dumps(summary))
+          # Report mission status without its private identifier or owner data.
+          data=call('/missions?'+urlencode({'q':'Four-Cube Equation','limit':30,'offset':0}),token=token)
+          matches=[m for m in data.get('missions',[]) if m.get('name')=='A Complete Integer Polynomial Parametrization of the Four-Cube Equation']
+          report=[]
+          for m in matches:
+              report.append({'visibility':m.get('visibility') if m.get('visibility') in ('public','private') else 'unknown','status':m.get('status') if m.get('status') in ('Open','Proved','Disproved') else 'unknown','release_requested':bool(m.get('release_requested_at'))})
+          print('MISSION_RELEASE_REPORT='+json.dumps(report))
           print('Read-only diagnostic complete; no definitions or theorems created.')
           PY
