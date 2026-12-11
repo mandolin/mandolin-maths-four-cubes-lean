@@ -1,0 +1,64 @@
+name: Prove2Me port to live Lean 4.33.1
+on:
+  push:
+    branches: [prove2me-433-prep]
+    paths: ['.github/workflows/prove2me-port-433.yml', 'scripts/prove2me_port_433.sh', 'scripts/prove2me_validate.sh', 'FourCubes/**', 'FourCubes.lean']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: prove2me-port-433
+  cancel-in-progress: false
+jobs:
+  revalidate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out migration sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Download exact previously validated payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-lean/actions/artifacts/16544750532/zip \
+            -o validated.zip
+          echo '179ffc458fedfe07dc2b3e17b56ebb4a8adcbeb653c911c866ff9525defac3d5  validated.zip' | sha256sum --check --strict
+      - name: Pin the live environment in the isolated build workspace
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'leanprover/lean4:v4.33.1' > lean-toolchain
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('lakefile.toml')
+          old='c5ea00351c28e24afc9f0f84379aa41082b1188f'
+          new='0df444a360eaa60ab8c11dca51a86af692955474'
+          s=p.read_text(); assert s.count(old)==1; p.write_text(s.replace(old,new))
+          PY
+          rm -f lake-manifest.json
+      - name: Install Lean 4.33.1
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'false'
+          use-github-cache: 'false'
+      - name: Rebuild original and platform payload with complete replay
+        run: bash scripts/prove2me_port_433.sh
+      - name: Preserve port evidence and exact payload
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: prove2me-433-validation
+          path: .prove2me-report/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
