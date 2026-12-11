@@ -29,15 +29,11 @@ cp lean-toolchain "$OUT/ported-lean-toolchain.txt"
 lake exe cache get Mathlib.Algebra.MvPolynomial.Eval Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Data.Int.ModEq Mathlib.Data.Nat.Prime.Int Mathlib.RingTheory.Coprime.Lemmas Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith
 lake build FourCubes
 PROVE2ME_REUSE_STAGE=1 bash scripts/prove2me_validate.sh
-diff -u "$OUT/types-original-430.txt" "$OUT/validation/types-original.txt" | tee "$OUT/validation/cross-version-type-diff.txt"
-python3 - "$OUT" <<'PY'
-import json,pathlib,sys
-p=pathlib.Path(sys.argv[1]); proof=json.loads((p/'validation/PASS.json').read_text())
-assert proof['status']=='passed' and proof['nodes']==9
-proof['mathlib_rev']='0df444a360eaa60ab8c11dca51a86af692955474'
-proof['toolchain']='leanprover/lean4:v4.33.1'
-proof['cross_version_type_printouts']='identical'
-proof['previous_payload_sha256']='179ffc458fedfe07dc2b3e17b56ebb4a8adcbeb653c911c866ff9525defac3d5'
-(p/'validation/PORT_PASS.json').write_text(json.dumps(proof,indent=2)+'\n')
-print(json.dumps(proof,indent=2))
-PY
+# Keep the diagnostic textual diff, but do not mistake pretty-printing
+# differences between Lean versions for changes in theorem statements.
+diff_status=0
+diff -u "$OUT/types-original-430.txt" "$OUT/validation/types-original.txt" > "$OUT/validation/cross-version-type-diff.txt" || diff_status=$?
+test "$diff_status" -le 1
+# Instead compare exact source bytes and all guarded proof-body patches.
+python3 scripts/prove2me_cross_version.py --old validated.zip --new-dir "$OUT" \
+  --out "$OUT/validation/PORT_PASS.json"
