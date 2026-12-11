@@ -5,7 +5,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$PWD/.prove2me-report"
 STAGE="$OUT/staging"
-python3 scripts/prove2me_stage.py --facts "$OUT" --out "$STAGE" | tee "$OUT/stage-plan.txt"
+if [[ "${PROVE2ME_REUSE_STAGE:-0}" == 1 ]]; then
+  test -f "$STAGE/plan.json"
+  test -d "$STAGE/platform"
+  test -d "$STAGE/replay/Theorems"
+  echo "Revalidating exact previously compiled platform payload in new toolchain"
+else
+  python3 scripts/prove2me_stage.py --facts "$OUT" --out "$STAGE" | tee "$OUT/stage-plan.txt"
+fi
 cp -a "$STAGE/platform/." .
 cat >> lakefile.toml <<'TOML'
 
