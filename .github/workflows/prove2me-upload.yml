@@ -1,4 +1,4 @@
-name: Prove2Me upload preparation
+name: Prove2Me private upload and resume
 on:
   push:
     branches: [main]
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'dry-run = offline; preflight = read-only API; stage-private = write private nodes'
+        description: 'dry-run = offline; preflight = read-only API; stage-private = resume private nodes'
         type: choice
         options: [dry-run, preflight, stage-private]
         default: dry-run
@@ -22,13 +22,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 350
     steps:
       - name: Check out pinned upload script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 97569bdd1569a4662ccbac50041bde0c2de4498a
+          ref: 143029dd4a431ef78138f3fe0a8c34a99c7652b5
           persist-credentials: false
       - name: Download the pinned Lean 4.33.1 and 4.30 audit archives
         env:
@@ -47,14 +48,20 @@ jobs:
             https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-lean/actions/artifacts/16551911483/zip \
             -o validated.zip
           echo '5e85e2d4f1c49cc48e5f70c6689af70d7be29e55c1afbb4b524e79246c462da7  validated.zip' | sha256sum --check --strict
+      - name: Test resumable state machine without credentials
+        run: python3 -m unittest discover -s scripts -p 'test_prove2me_resume.py' -v
       - name: Validate exact payload offline
         run: python3 scripts/prove2me_upload.py --archive validated.zip --prior-archive prior-validated.zip --mode dry-run --out prove2me-report
-      - name: Authenticated preflight or explicitly authorized private staging
-        if: github.event_name == 'workflow_dispatch' && inputs.mode != 'dry-run'
+      # One-time push activation specifically authorized by the repository owner
+      # to resume the interrupted private upload. Later pushes are dry-run only.
+      - name: Authenticated preflight or authorized private resume
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.mode != 'dry-run') ||
+          (github.event_name == 'push' && github.event.before == 'e9d89726edb8489186cf2f591d4fad1564ae9032')
         env:
           PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
-          MODE: ${{ inputs.mode }}
-          CONFIRMATION: ${{ inputs.confirmation }}
+          MODE: ${{ github.event_name == 'push' && 'stage-private' || inputs.mode }}
+          CONFIRMATION: ${{ github.event_name == 'push' && 'STAGE PRIVATE' || inputs.confirmation }}
         run: |
           set -euo pipefail
           python3 scripts/prove2me_upload.py --archive validated.zip --prior-archive prior-validated.zip --mode "$MODE" --confirmation "$CONFIRMATION" --out prove2me-report
