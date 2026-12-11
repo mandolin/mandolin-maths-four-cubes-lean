@@ -21,7 +21,7 @@ project:
   license: "Apache-2.0"
 classification:
   arxiv: ["math.NT", "math.LO"]
-  msc2020: ["11D25", "11D85", "03B35"]
+  msc2020: ["11D25", "11D57", "11D85", "03B35"]
 sources:
   - title: "A Complete Integer Polynomial Parametrization of the Four-Cube Equation"
     authors: ["Wang Mite"]
@@ -85,8 +85,8 @@ status:
 automation:
   methods:
     - method: "agent"
-      models: ["ChatGPT (GPT-6.2)", "OpenAI Codex"]
-      framework: "Human-directed mathematical research and AI-assisted formalization"
+      models: ["ChatGPT (GPT-6.2)"]
+      framework: "Human-directed mathematical research with ChatGPT and OpenAI Codex"
       tool_setup: "ChatGPT assisted in developing mathematical arguments and drafting the preprint. OpenAI Codex assisted with Python computations and the original Lean formalization; exact per-session model versions and costs were not recorded in the disclosure."
       cost:
         wall_time: "not tracked"
