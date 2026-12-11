@@ -19,7 +19,7 @@ GROUPS = [
       ],
       [
         "    convert hh using 1\n    change d1 v * d2 v = _\n    rw [ha,hb]\n    unfold j\n    ring",
-        "    obtain ⟨portDvdWitness, portDvdEq⟩ := hh\n    refine ⟨portDvdWitness, ?_⟩\n    rw [← portDvdEq] <;> (rw [ha,hb]) <;> (try unfold j) <;> ring"
+        "    obtain ⟨portDvdWitness, portDvdEq⟩ := hh\n    refine ⟨portDvdWitness, ?_⟩\n    calc\n      d1 v * d2 v =\n          j v * (x*z) + p v * (v.c*x*w + (v.a + v.b - v.c)*z*y + p v*y*w) := by\n        rw [ha,hb]\n        unfold j\n        ring\n      _ = g * portDvdWitness := portDvdEq"
       ],
       [
         "    convert H using 1\n    dsimp [h, height]\n    ring",
