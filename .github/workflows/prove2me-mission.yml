@@ -1,0 +1,59 @@
+name: Prove2Me private Mission preparation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prove2me-mission.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Read-only audit, or organize existing references in a private draft'
+        type: choice
+        options: [audit, organize-private]
+        default: audit
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: prove2me-upload-preparation
+  cancel-in-progress: false
+jobs:
+  mission:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact Mission preparation code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4768d340dad62843a2fab2f8b99902c1eb3ceb0f
+          persist-credentials: false
+      - name: Restore both pinned validation archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-lean/actions/artifacts/16544750532/zip -o prior-validated.zip
+          echo '179ffc458fedfe07dc2b3e17b56ebb4a8adcbeb653c911c866ff9525defac3d5  prior-validated.zip' | sha256sum --check --strict
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-lean/actions/artifacts/16551911483/zip -o validated.zip
+          echo '5e85e2d4f1c49cc48e5f70c6689af70d7be29e55c1afbb4b524e79246c462da7  validated.zip' | sha256sum --check --strict
+      - name: Offline payload and metadata checks
+        run: |
+          python3 -m py_compile scripts/prove2me_mission.py scripts/prove2me_mission_metadata.py
+          python3 scripts/prove2me_mission.py --archive validated.zip --prior-archive prior-validated.zip --out mission-report --mode offline
+      - name: Reaudit server and organize authorized private draft
+        env:
+          PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
+          MODE: ${{ github.event_name == 'push' && github.event.before == '983fabd10dab1f9c62e5fbb560e27bfdda8dbfa0' && 'organize-private' || inputs.mode || 'audit' }}
+        run: python3 -u scripts/prove2me_mission.py --archive validated.zip --prior-archive prior-validated.zip --out mission-report --mode "$MODE"
+      - name: Store redacted review report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: prove2me-private-mission-audit
+          path: mission-report/
+          if-no-files-found: warn
+          retention-days: 30
