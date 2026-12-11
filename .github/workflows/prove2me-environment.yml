@@ -1,0 +1,54 @@
+name: Prove2Me environment diagnostics
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prove2me-environment.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query only the supported Lean environments
+        env:
+          PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request, urllib.error
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          key = os.environ.get('PROVE2ME_API_KEY', '').strip()
+          if not key.startswith('p2m_'):
+              raise SystemExit('Missing or invalid secret format')
+          base = 'https://prove2.me/api/v1'
+          def call(path, obj=None, token=None):
+              headers = {'Accept': 'application/json'}
+              if token: headers['Authorization'] = 'Bearer ' + token
+              data = None
+              if obj is not None:
+                  headers['Content-Type'] = 'application/json'
+                  data = json.dumps(obj).encode()
+              try:
+                  with opener.open(urllib.request.Request(base+path, data=data, headers=headers), timeout=45) as res:
+                      return json.load(res)
+              except urllib.error.HTTPError as e:
+                  raise SystemExit(f'{path}: HTTP {e.code}') from None
+              except (urllib.error.URLError, TimeoutError):
+                  raise SystemExit(f'{path}: transport error') from None
+          token = call('/agent/refresh', {'api_key': key})['access_token']
+          envs = call('/environments', token=token)['environments']
+          result = []
+          for e in envs:
+              rev, tool = e.get('mathlib_rev'), e.get('toolchain')
+              # Only log allowlisted version fields, never profile or tokens.
+              row = {'mathlib_rev': rev if isinstance(rev,str) and re.fullmatch('[0-9a-f]{7,40}',rev) else '[unexpected format]',
+                     'toolchain': tool if isinstance(tool,str) and re.fullmatch(r'(?:leanprover/lean4:)?v?4\.[0-9]+\.[0-9]+(?:-rc[0-9]+)?',tool) else '[unexpected format]',
+                     'is_default': e.get('is_default') is True}
+              result.append(row)
+          print('ENVIRONMENT_REPORT=' + json.dumps(result, ensure_ascii=True))
+          print('Read-only diagnostic complete; no definitions or theorems created.')
+          PY
