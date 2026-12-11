@@ -1,4 +1,4 @@
-name: Prove2Me environment diagnostics
+name: Prove2Me read-only diagnostics
 on:
   push:
     branches: [main]
@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Query only the supported Lean environments
+      - name: Query live environments and existing project job only
         env:
           PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
         run: |
@@ -50,5 +50,32 @@ jobs:
                      'is_default': e.get('is_default') is True}
               result.append(row)
           print('ENVIRONMENT_REPORT=' + json.dumps(result, ensure_ascii=True))
+          # Query only this project's first definition; do not log account
+          # details, private record identifiers, server bodies or credentials.
+          name = 'FourCubes_Forward'
+          known = {'PENDING','COMPILING','PUBLISHED','FAILED','ERROR'}
+          response = call('/publish-jobs?kind=definition&limit=100&offset=0', token=token)
+          if isinstance(response,list): jobs = response
+          elif isinstance(response,dict):
+              jobs = next((response[k] for k in ('jobs','publish_jobs','items','results') if isinstance(response.get(k),list)),None)
+          else: jobs = None
+          if jobs is None:
+              print('PROJECT_JOB_REPORT_SCHEMA_UNRECOGNIZED')
+          else:
+              hits = [j for j in jobs if isinstance(j,dict) and (j.get('definition_name') == name or j.get('theorem_name') == name or j.get('name') == name)]
+              safe = []
+              for j in hits[:5]:
+                  msg = str(j.get('error_message') or '').lower()
+                  category = ('timeout' if 'timeout' in msg or 'timed out' in msg else
+                              'compile' if 'compile' in msg or 'lean' in msg else
+                              'duplicate' if 'duplicate' in msg or 'already exists' in msg else
+                              'other' if msg else None)
+                  safe.append({'status': j.get('status') if j.get('status') in known else '[unrecognized]',
+                               'error_category': category,
+                               **{k: j[k] for k in ('created_at','updated_at') if isinstance(j.get(k),str) and re.fullmatch(r'[0-9TZ: .+\-]{10,40}', j[k])}})
+              print('PROJECT_JOB_REPORT='+json.dumps(safe))
+          records=call('/definitions?definition_name=FourCubes_Forward&env=0df444a360eaa60ab8c11dca51a86af692955474&include_deprecated=true&limit=2',token=token)
+          rows=records.get('definitions',[])
+          print('PROJECT_DEFINITION_REPORT='+json.dumps({'exact_matches':sum(isinstance(x,dict) and x.get('definition_name')==name for x in rows), 'private_matches':sum(isinstance(x,dict) and x.get('definition_name')==name and x.get('visibility')=='private' for x in rows)}))
           print('Read-only diagnostic complete; no definitions or theorems created.')
           PY
