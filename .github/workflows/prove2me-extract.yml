@@ -1,10 +1,12 @@
-name: Prove2Me migration - extract and audit
+name: Prove2Me migration - extract, stage and validate
 on:
   push:
     branches: [prove2me-prep]
     paths:
       - '.github/workflows/prove2me-extract.yml'
       - 'scripts/prove2me_extract.sh'
+      - 'scripts/prove2me_stage.py'
+      - 'scripts/prove2me_validate.sh'
   workflow_dispatch:
 
 permissions:
@@ -38,6 +40,8 @@ jobs:
           use-github-cache: "false"
       - name: Build, audit, and extract declarations
         run: bash scripts/prove2me_extract.sh
+      - name: Generate and validate platform-shaped definitions and proof nodes
+        run: bash scripts/prove2me_validate.sh
       - name: Preserve extraction evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
