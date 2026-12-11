@@ -1,0 +1,62 @@
+name: Prove2Me upload preparation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prove2me-upload.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run = offline; preflight = read-only API; stage-private = write private nodes'
+        type: choice
+        options: [dry-run, preflight, stage-private]
+        default: dry-run
+      confirmation:
+        description: 'For private staging only, enter STAGE PRIVATE'
+        type: string
+        default: ''
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: prove2me-upload-preparation
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out pinned upload script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: df9f1b971afee984a48f63817adc1813b1167980
+          persist-credentials: false
+      - name: Download the exact validated archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-lean/actions/artifacts/16544750532/zip \
+            -o validated.zip
+          echo '179ffc458fedfe07dc2b3e17b56ebb4a8adcbeb653c911c866ff9525defac3d5  validated.zip' | sha256sum --check --strict
+      - name: Validate exact payload offline
+        run: python3 scripts/prove2me_upload.py --archive validated.zip --mode dry-run --out prove2me-report
+      - name: Authenticated preflight or explicitly authorized private staging
+        if: github.event_name == 'workflow_dispatch' && inputs.mode != 'dry-run'
+        env:
+          PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
+          MODE: ${{ inputs.mode }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          python3 scripts/prove2me_upload.py --archive validated.zip --mode "$MODE" --confirmation "$CONFIRMATION" --out prove2me-report
+      - name: Store report and offline payload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prove2me-upload-preparation
+          path: prove2me-report/
+          if-no-files-found: warn
+          retention-days: 30
