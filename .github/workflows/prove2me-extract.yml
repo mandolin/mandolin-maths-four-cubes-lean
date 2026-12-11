@@ -1,0 +1,49 @@
+name: Prove2Me migration - extract and audit
+on:
+  push:
+    branches: [prove2me-prep]
+    paths:
+      - '.github/workflows/prove2me-extract.yml'
+      - 'scripts/prove2me_extract.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out pinned public Prove2Me tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: prove2me/prove2me_workspace
+          ref: dfbaf3535e0970a4fef6a3cc3512b9d8dc13919a
+          path: .prove2me-tools
+          persist-credentials: false
+      - name: Install pinned Lean toolchain
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+      - name: Build, audit, and extract declarations
+        run: bash scripts/prove2me_extract.sh
+      - name: Preserve extraction evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: prove2me-extraction
+          path: .prove2me-report/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
