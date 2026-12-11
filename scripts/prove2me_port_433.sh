@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Port the exact locally verified staging payload, without using Prove2Me credentials.
+# Port the verified staging payload using guarded proof-only compatibility repairs.
+# No Prove2Me credentials or upload operations.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$PWD/.prove2me-report"
@@ -19,6 +20,7 @@ with zipfile.ZipFile(archive) as z:
     (out/'source-commit.txt').write_bytes(z.read('source-commit.txt'))
 print('Exact validated 4.30 platform payload restored; fresh validation required.')
 PY
+python3 scripts/prove2me_repair_433.py "$OUT"
 lake update
 test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = '0df444a360eaa60ab8c11dca51a86af692955474'
 lean --version | tee "$OUT/lean-version.txt"
