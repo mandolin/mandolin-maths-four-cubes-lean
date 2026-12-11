@@ -25,7 +25,7 @@ jobs:
       - name: Check out exact Mission preparation code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 4768d340dad62843a2fab2f8b99902c1eb3ceb0f
+          ref: 59b5aea7f5f7cd91bd0624a8861bdf36de2dc8fe
           persist-credentials: false
       - name: Restore both pinned validation archives
         env:
@@ -47,7 +47,7 @@ jobs:
       - name: Reaudit server and organize authorized private draft
         env:
           PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
-          MODE: ${{ github.event_name == 'push' && github.event.before == '983fabd10dab1f9c62e5fbb560e27bfdda8dbfa0' && 'organize-private' || inputs.mode || 'audit' }}
+          MODE: ${{ github.event_name == 'push' && github.event.before == 'a204f3784542a400a3826c29659d321569efb1b4' && 'organize-private' || inputs.mode || 'audit' }}
         run: python3 -u scripts/prove2me_mission.py --archive validated.zip --prior-archive prior-validated.zip --out mission-report --mode "$MODE"
       - name: Store redacted review report
         if: always()
