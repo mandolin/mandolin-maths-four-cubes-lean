@@ -1,0 +1,46 @@
+name: Palomar official full preflight
+run-name: Palomar preflight for ${{ inputs.source_commit }}
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Full immutable SHA of the Palomar submission candidate
+        required: true
+        type: string
+        default: '341f340a791bfa392be22a1a60f963fc8c5039e7'
+      authorization_relationship:
+        description: Confirm your truthful relationship to this formalization
+        required: true
+        type: choice
+        options:
+          - Select your relationship
+          - I am a responsible author or maintainer
+          - I have approval from a responsible author or maintainer
+        default: Select your relationship
+permissions:
+  contents: read
+jobs:
+  confirm-inputs:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require explicit authorization relationship and full source SHA
+        env:
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELATIONSHIP: ${{ inputs.authorization_relationship }}
+        run: |
+          [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Supply a full 40-character source commit SHA"; exit 1; }
+          case "$RELATIONSHIP" in
+            "I am a responsible author or maintainer"|"I have approval from a responsible author or maintainer") ;;
+            *) echo "::error::Select the truthful authorization relationship"; exit 1;;
+          esac
+  palomar-preflight:
+    needs: confirm-inputs
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@e54accd4d2753bddebc7a485cad6f6ca73ec6df5
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ inputs.source_commit }}
+      pipeline_commit: e54accd4d2753bddebc7a485cad6f6ca73ec6df5
+      request_id: preflight001
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: ${{ format('{{"comparator_config_path":"comparator.json","authorization_relationship":"{0}"}}', inputs.authorization_relationship) }}
