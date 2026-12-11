@@ -124,9 +124,11 @@ theorem exists_lift (v : Triple ℤ) (hprim : igcd3 v.a v.b v.c = 1)
   obtain ⟨r2,s2,f2,hn2,ha2,hb2,_⟩ := Eisenstein.exists_norm_direction hd2
     (igcd_right (v.a+v.b-v.c) (p v)) (igcd3_one_of_direction2 hprim)
   have H3n : d3 v ∣ Eisenstein.norm v.a (-v.c) := by
-    convert igcd_right (height v) (tailNorm v) using 1
-    unfold tailNorm Eisenstein.norm
-    ring
+    have hnorm : Eisenstein.norm v.a (-v.c) = tailNorm v := by
+      simp only [Eisenstein.norm, tailNorm]
+      ring
+    rw [hnorm]
+    exact igcd_right (height v) (tailNorm v)
   obtain ⟨r3,s3,f3,hn3,ha3,hc3',_⟩ := Eisenstein.exists_norm_direction hd3
     H3n (igcd3_one_of_direction3 hprim)
   have Hc1 : d1 v ∣ v.c-f1*0 := by simpa using hc1
