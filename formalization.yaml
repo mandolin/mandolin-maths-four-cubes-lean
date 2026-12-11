@@ -1,12 +1,19 @@
-# Candidate metadata. The repository license is author-approved; original
-# contributor and automation details still require confirmation before submission.
+# Palomar submission candidate, formalization.yaml v0.4.
+# The production account follows the author's published disclosure and
+# the AI-and-verification statement accompanying the journal submission.
 version: "v0.4"
 project:
   name: "A Complete Integer Polynomial Parametrization of the Four-Cube Equation"
   description: >-
-    The explicit eleven-parameter polynomial map from the cited preprint
-    gives integer solutions to the four-cube equation, and its three fixed
-    cyclic output orders cover every ordered integer solution.
+    The explicit integer-coefficient polynomial map G in the cited preprint
+    has eleven unrestricted integer inputs. Every value satisfies
+    x^3 + y^3 + z^3 + w^3 = 0, and every ordered integer solution belongs to
+    the union of the ranges of G and its two cyclic rotations of the last
+    three outputs. This gives a finite polynomial cover in the sense of
+    Vaserstein's Example 11 (2010), without a gcd normalization or a
+    divisibility test during evaluation. The formalization proves soundness
+    and exact coverage of this particular map, including zero and
+    nonprimitive solutions, not lower bounds on maps or parameters.
   authors:
     - "Wang Mite"
   responsible_maintainers:
@@ -23,6 +30,42 @@ sources:
     location: "https://mandolin.github.io/mandolin-maths-base/four-cubes/four-cubes-v1.2-en.pdf"
     relationship: "formalizes"
     note: "Section 1 main theorem and explicit formula G; preprint v1.2. The lower bounds on fixed maps and parameters are outside the submitted scope."
+  - title: "Polynomial parametrization for the solutions of Diophantine equations and arithmetic groups"
+    authors: ["Leonid Vaserstein"]
+    id: "https://doi.org/10.4007/annals.2010.171.979"
+    type: "paper"
+    relationship: "background"
+    note: "Example 11, p. 985, states the finite integer polynomial cover question addressed by the formalized theorem."
+  - title: "On Equal Sums of Cubes"
+    authors: ["Ajai Choudhry"]
+    id: "https://doi.org/10.1216/rmjm/1181071714"
+    type: "paper"
+    relationship: "background"
+    note: "Theorem 1; earlier integer solution description discussed in the cited preprint."
+  - title: "On the Diophantine Equation a^3 + b^3 + c^3 + d^3 = 0"
+    authors: ["Rachel Gar-El", "Leonid Vaserstein"]
+    id: "https://doi.org/10.1006/jnth.2001.2737"
+    location: "https://personal.science.psu.edu/lxv1/preprints/Rachel11.pdf"
+    type: "paper"
+    relationship: "background"
+    note: "Theorem 3 gives primitive solutions using an input-dependent gcd normalization. The present construction addresses exact division-free coverage."
+  - title: "Complete cubic parametrization of the Fermat cubic surface"
+    authors: ["Noam D. Elkies"]
+    location: "https://people.math.harvard.edu/~elkies/4cubes.html"
+    relationship: "background"
+    note: "Cubic parametrization of rational solution directions, not a finite unrestricted integer polynomial cover."
+  - title: "A New Solution to a Cubic Diophantine Equation"
+    authors: ["John C. Butcher"]
+    id: "https://doi.org/10.3390/axioms11050184"
+    type: "paper"
+    relationship: "background"
+    note: "Equation (25) is compared in the cited preprint; its primitive normalization is distinct from the division-free map."
+  - title: "A systematic approach to Diophantine equations: open problems"
+    authors: ["Bogdan Grechuk"]
+    id: "https://arxiv.org/abs/2404.08518v12"
+    type: "paper"
+    relationship: "background"
+    note: "Section 8.11, p. 16 and footnote 11, records Wang Mite's finite-cover result in the December 2026 revision. This is public bibliographic context, not a claim of independent proof checking or journal peer review."
 related_formalizations:
   - id: "https://github.com/mandolin/mandolin-maths-base/tree/a61886fc95077e9b9347d11a60137ee7dfdd3755/formalization/four-cubes"
     relationship: "adapts"
@@ -42,22 +85,39 @@ status:
 automation:
   methods:
     - method: "agent"
+      models: ["ChatGPT (GPT-6.2)", "OpenAI Codex"]
+      framework: "Human-directed mathematical research and AI-assisted formalization"
+      tool_setup: "ChatGPT assisted in developing mathematical arguments and drafting the preprint. OpenAI Codex assisted with Python computations and the original Lean formalization; exact per-session model versions and costs were not recorded in the disclosure."
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "not tracked"
+      prompting_notes: "Reverse-derive from arbitrary integer solutions, absorb variable gcds, and refine the thirteen-parameter construction to eleven free inputs."
+    - method: "agent"
       models: ["ChatGPT (GPT-6.2)"]
       framework: "ChatGPT-assisted migration and registry preparation"
-      tool_setup: "Copy of pinned proof sources, module visibility port, independent statement extraction, metadata and verification scripts. Original formalization workflow remains to be confirmed."
+      tool_setup: "Copy of pinned Lean 4.30 sources, Lean 4.35 module port, statement extraction, coordinate-preserving interface, proof repair, and repository CI with Comparator."
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
         hardware: "ChatGPT environment; no local Lean compiler available"
       prompting_notes: "Preserve exact formula, all quantifiers, rotations and scope."
   spend_usd: "not tracked"
-  notes: "Confirm attribution and original human/AI contributions before registration."
+  notes: >-
+    Wang Mite chose the reverse-derivation strategy and directed the
+    parameter refinement. ChatGPT contributed substantially to the
+    mathematical derivation and writing, and Codex assisted with the
+    computational checks and Lean implementation. The author checked
+    the overall strategy and selected substitutions using Python;
+    the step-by-step manual review of technical coverage arguments
+    remains incomplete, as disclosed in the Hexagon provenance statement.
+    AI systems are not listed as authors.
 fidelity:
   divergences: "No intended weakening of the two selected claims. Fixed-order and minimum-parameter lower bounds are omitted. The toolchain, module visibility and statement-facing coefficient-pair types were adapted. The interface is connected to the original formula by Lean-checked coordinate equalities; the selected claims passed Comparator and three kernels at the recorded verification commit."
 review:
   status: "self-assessed"
   reviewers: ["none"]
-  notes: "Repository CI passed on 2026-12-11 at 96b81e5d741f3f2b9667d514936a843f6d05b86a (run https://github.com/mandolin/mandolin-maths-four-cubes-lean/actions/runs/48774969846). Lean 4.35.0 build, allowed-axiom audit, Comparator, con-ron (8414 declarations), nanoda and the Lean default kernel all passed. No Palomar registration or human external review is claimed."
+  notes: "Repository CI passed on 2026-12-11 at 8494fab12366acff946f33ff1d0a4e52e010f15a (run https://github.com/mandolin/mandolin-maths-four-cubes-lean/actions/runs/48778144594). Lean 4.35.0 build, allowed-axiom audit, Comparator, con-ron (8414 declarations), nanoda and the Lean default kernel all passed. The author reports partial human review, not complete manual review. No Palomar registration or external human peer review is claimed."
 alignment:
   namespace: "FourCubes.Palomar"
   statements:
