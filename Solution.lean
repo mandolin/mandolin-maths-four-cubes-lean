@@ -210,6 +210,12 @@ def toCoreParameters (p : Parameters ℤ) : FourCubes.Parameters ℤ :=
 def fromCoreParameters (p : FourCubes.Parameters ℤ) : Parameters ℤ :=
   ⟨p.u, p.v, p.n, p.r1, p.s1, p.r2, p.s2, p.r3, p.s3, p.t, p.k⟩
 
+/-- The eleven-coordinate representation change is a right inverse. -/
+private theorem toCoreParameters_fromCoreParameters (p : FourCubes.Parameters ℤ) :
+    toCoreParameters (fromCoreParameters p) = p := by
+  cases p
+  rfl
+
 /-- Identical four ordered output coordinates in the original development. -/
 def toCore (q : Quadruple ℤ) : FourCubes.Quadruple ℤ :=
   ⟨q.x, q.y, q.z, q.w⟩
@@ -253,13 +259,16 @@ theorem complete_ordered_solution (x : Quadruple ℤ) :
     rcases hp with hp | hp | hp
     · left
       apply toCore_injective
-      simpa only [toCore_formula, toCore_rotate] using hp
+      simpa only [toCore_formula, toCore_rotate,
+        toCoreParameters_fromCoreParameters] using hp
     · right; left
       apply toCore_injective
-      simpa only [toCore_formula, toCore_rotate] using hp
+      simpa only [toCore_formula, toCore_rotate,
+        toCoreParameters_fromCoreParameters] using hp
     · right; right
       apply toCore_injective
-      simpa only [toCore_formula, toCore_rotate] using hp
+      simpa only [toCore_formula, toCore_rotate,
+        toCoreParameters_fromCoreParameters] using hp
   · rintro ⟨p, hp⟩
     change (toCore x).cubeSum = 0
     apply (FourCubes.ordered_four_cube_equation (toCore x)).mpr
