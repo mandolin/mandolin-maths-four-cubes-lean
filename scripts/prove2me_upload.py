@@ -17,13 +17,14 @@ import urllib.parse
 import urllib.request
 import uuid
 import zipfile
+from prove2me_cross_version import compare as compare_port
 
 BASE = "https://prove2.me/api/v1"
 SOURCE_COMMIT = "654c1e2b3b4821971a741781142a89a53731413a"
-STAGE_COMMIT = "5102b5974729804fb01d7fbb3d4126b50f644bc1"
-ARCHIVE_SHA = "179ffc458fedfe07dc2b3e17b56ebb4a8adcbeb653c911c866ff9525defac3d5"
-ENV = "c5ea00351c28e24afc9f0f84379aa41082b1188f"
-TOOLCHAIN = "leanprover/lean4:v4.30.0"
+STAGE_COMMIT = "5a99186cc5dc6592fd5a67541e0c7504b97d348b"
+ARCHIVE_SHA = "5e85e2d4f1c49cc48e5f70c6689af70d7be29e55c1afbb4b524e79246c462da7"
+ENV = "0df444a360eaa60ab8c11dca51a86af692955474"
+TOOLCHAIN = "leanprover/lean4:v4.33.1"
 PAPER = "Wang Mite, A Complete Integer Polynomial Parametrization of the Four-Cube Equation, v1.2, https://hexagonmath.org/2612.00824v1"
 ROOT = "https://github.com/mandolin/mandolin-maths-four-cubes-lean/blob/" + SOURCE_COMMIT + "/"
 TAG = "mandolin-four-cubes"
@@ -56,9 +57,11 @@ def require(ok, msg):
 def norm(s):
     return s.replace("\r\n", "\n").strip()
 
-def prepare(archive):
+def prepare(archive, prior_archive):
     require(hashlib.sha256(archive.read_bytes()).hexdigest()==ARCHIVE_SHA, "Validated archive digest mismatch")
     with zipfile.ZipFile(archive) as z:
+        require(len(z.namelist())==len(set(z.namelist())), "Duplicate archive entry")
+        port_audit=compare_port(prior_archive,z.read,z.namelist())
         read=lambda p:z.read(p).decode("utf-8")
         audit=json.loads(read("validation/PASS.json"))
         require(audit=={"status":"passed","nodes":9,"original_and_staged_type_printouts":"identical","solution_vs_statement":"Lean definitional equality","all_proved_replay":"built; allowed axioms only","published":False}, "Unexpected audit record")
@@ -94,7 +97,7 @@ def prepare(archive):
             require("sorryAx" not in check and "depends on axioms:" in check,"Closed proof audit missing")
             title,desc,section,explain=NODES[name]
             payload.append({"kind":"theorem","name":name,"children":n["children"],"request":{"theorem_name":name,"theorem_title":title,"preamble":n["preamble"],"formal_statement":n["formal_statement"],"natural_language_statement":desc+PROVENANCE,"source":PAPER+"; "+section+"; "+n["source"],"tags":TAGS,"env":ENV,"private":True},"solution":body,"explanation":explain+PROVENANCE})
-    return payload
+    return payload, port_audit
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kw):
@@ -156,13 +159,15 @@ class API:
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--archive",type=Path,required=True)
+    p.add_argument("--prior-archive",type=Path,required=True)
     p.add_argument("--mode",choices=["dry-run","preflight","stage-private"],default="dry-run")
     p.add_argument("--confirmation",default="")
     p.add_argument("--out",type=Path,required=True)
     a=p.parse_args()
-    items=prepare(a.archive)
+    items,port_audit=prepare(a.archive,a.prior_archive)
     a.out.mkdir(parents=True,exist_ok=True)
     (a.out/"payload.json").write_text(json.dumps(items,indent=2,ensure_ascii=False)+"\n")
+    (a.out/"port-audit.json").write_text(json.dumps(port_audit,indent=2)+"\n")
     report={"source_commit":SOURCE_COMMIT,"validated_commit":STAGE_COMMIT,"archive_sha256":ARCHIVE_SHA,"definitions":4,"theorems":9,"mode":a.mode,"public_release":False,"status":"payload-checked"}
     def save():
         (a.out/"status.json").write_text(json.dumps(report,indent=2)+"\n")
@@ -207,7 +212,6 @@ def main():
         print("Queued private "+k+": "+name)
         result=api.wait("/publish-jobs/"+urllib.parse.quote(job,safe=""),"PUBLISHED",{"PENDING","COMPILING"},name)
         require(result.get("visibility")=="private","Unexpected publish visibility; stop")
-        ident=result["theorem_id"]
         records=api.lookup(item)
         require(len(records)==1,"Published record not found")
         row=records[0]
@@ -216,6 +220,8 @@ def main():
             require(norm(row["definition"])==norm(req["definition"]),"Definition read-back mismatch")
         else:
             require(norm(row["preamble"])==norm(req["preamble"]) and norm(row["formal_statement"])==norm(req["formal_statement"]),"Statement read-back mismatch")
+            ident=row["theorem_id"]
+            require(ident==result["theorem_id"],"Published theorem ID mismatch")
             ans=api.proof(ident,item["solution"],item["explanation"])
             sub=ans["submission_id"]
             api.wait("/verify?"+urllib.parse.urlencode({"submission_id":sub}),"ACCEPTED",{"PENDING"},name)
