@@ -2,7 +2,7 @@ name: Prove2Me port to live Lean 4.33.1
 on:
   push:
     branches: [prove2me-433-prep]
-    paths: ['.github/workflows/prove2me-port-433.yml', 'scripts/prove2me_port_433.sh', 'scripts/prove2me_validate.sh', 'FourCubes/**', 'FourCubes.lean']
+    paths: ['.github/workflows/prove2me-port-433.yml', 'scripts/prove2me_port_433.sh', 'scripts/prove2me_repair_433.py', 'scripts/prove2me_validate.sh', 'FourCubes/**', 'FourCubes.lean']
   workflow_dispatch:
 permissions:
   contents: read
