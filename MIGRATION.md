@@ -17,16 +17,20 @@
 - [x] Comparator and three kernels pass at `96b81e5`: Lean, con-ron (8,414 declarations), nanoda.
 - [x] Owner confirms source-code license: Apache-2.0 on 2026-12-11.
 - [x] Add complete root LICENSE and set project.license to matching accepted SPDX identifier.
-- [ ] Owner confirms original contributor/automation metadata.
-- [ ] Verify the final documentation/licensing snapshot before submission.
-- [ ] Confirm the current Palomar submission policy and submit the final fixed commit.
+- [x] Record the original contributor/automation account from the author's published provenance and journal disclosure, including incomplete manual review.
+- [x] Verify the licensing/documentation snapshot `8494fab` (run #5, all three kernels pass).
+- [x] Add mathematical context and references, including Vaserstein Example 11 and Grechuk arXiv:2404.08518v12, Section 8.11.
+- [ ] Run Palomar's complete reusable workflow in full mode on the final snapshot (not just repository CI).
+- [ ] Responsible submitter confirms the authorization relationship and authenticates with GitHub.
+- [ ] Submit the fixed commit, inspect the mechanical and editorial review, and obtain the separate registration decision.
 - [ ] Link the accepted record in Hexagon.
 
 The standalone Lean repository is Apache-2.0 licensed by the maintainer's
 approval. The paper and website licenses are not changed. Verification evidence:
 https://github.com/mandolin/mandolin-maths-four-cubes-lean/actions/runs/48774969846
 (2026-12-11, commit `96b81e5d741f3f2b9667d514936a843f6d05b86a`). This is
-repository CI evidence, not a Palomar registration. Do not submit this draft
+repository CI evidence, not a Palomar registration. The repeat check at
+`8494fab` also passed: https://github.com/mandolin/mandolin-maths-four-cubes-lean/actions/runs/48778144594. Do not submit this draft
 metadata as an accepted registration. The lower-bound results in the papers
 are not part of these two selected formal claims.
 
