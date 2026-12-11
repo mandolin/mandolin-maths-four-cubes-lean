@@ -1,5 +1,5 @@
-# Candidate metadata: final license, authorship/workflow and verification
-# status require the responsible maintainer's confirmation before submission.
+# Candidate metadata. The repository license is author-approved; original
+# contributor and automation details still require confirmation before submission.
 version: "v0.4"
 project:
   name: "A Complete Integer Polynomial Parametrization of the Four-Cube Equation"
@@ -11,7 +11,7 @@ project:
     - "Wang Mite"
   responsible_maintainers:
     - "Wang Mite"
-  license: "PENDING-AUTHOR-APPROVAL"
+  license: "Apache-2.0"
 classification:
   arxiv: ["math.NT", "math.LO"]
   msc2020: ["11D25", "11D85", "03B35"]
@@ -33,7 +33,9 @@ status:
     and two rotations, including degenerate inputs, all signs and
     nonprimitive solutions. The inverse is an existence theorem, not an
     executable recovery algorithm. No minimality result is claimed.
-  # Counts are a static source inventory, not a completed kernel audit.
+  # Counts exclude the two intentional Challenge theorem placeholders.
+  # No additional axioms are declared; the selected theorem dependencies were
+  # audited as propext, Classical.choice and Quot.sound only.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -51,11 +53,11 @@ automation:
   spend_usd: "not tracked"
   notes: "Confirm attribution and original human/AI contributions before registration."
 fidelity:
-  divergences: "No intended weakening of the two selected claims. Fixed-order and minimum-parameter lower bounds are omitted. The toolchain and module visibility are changed and require fresh verification."
+  divergences: "No intended weakening of the two selected claims. Fixed-order and minimum-parameter lower bounds are omitted. The toolchain, module visibility and statement-facing coefficient-pair types were adapted. The interface is connected to the original formula by Lean-checked coordinate equalities; the selected claims passed Comparator and three kernels at the recorded verification commit."
 review:
   status: "self-assessed"
   reviewers: ["none"]
-  notes: "Static source-level migration only at this commit. Build, axiom audit and independent comparison are release gates."
+  notes: "Repository CI passed on 2026-12-11 at 96b81e5d741f3f2b9667d514936a843f6d05b86a (run https://github.com/mandolin/mandolin-maths-four-cubes-lean/actions/runs/48774969846). Lean 4.35.0 build, allowed-axiom audit, Comparator, con-ron (8414 declarations), nanoda and the Lean default kernel all passed. No Palomar registration or human external review is claimed."
 alignment:
   namespace: "FourCubes.Palomar"
   statements:
@@ -63,10 +65,10 @@ alignment:
       lean: "FourCubes.Palomar.formula_sound"
       module: "Solution"
       status: "adapted"
-      note: "Direct invocation of FourCubes.formula_cubeSum."
+      note: "Follows FourCubes.formula_cubeSum through the checked equality toCore_formula."
     - source: "Section 1, equality of S and the three ranges"
       lean: "FourCubes.Palomar.complete_ordered_solution"
       module: "Solution"
       status: "adapted"
-      note: "Direct invocation of FourCubes.ordered_four_cube_equation."
+      note: "Follows FourCubes.ordered_four_cube_equation through coordinate-preserving conversions, including parameter round-trip and both rotations."
 acknowledgements: "Lean, Mathlib, the Palomar Registry and contributors to the original proof development."
