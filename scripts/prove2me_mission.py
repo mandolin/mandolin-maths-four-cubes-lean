@@ -222,6 +222,21 @@ def organize(api,ids,report,save):
         by_item={identifier(m,("item_id",)):m for m in rows}
         require(len(by_item)==len(rows),"Duplicate milestone")
         return by_item
+    def validate_milestone(row,title,desc):
+        # The proposal write schema names milestone_title, while the
+        # read schema can use the live-milestone title field. Normalize
+        # only documented field aliases, not the actual stored text.
+        fields=(("title","milestone_title"),("description","milestone_description"))
+        wanted=(title,desc)
+        for aliases,expected in zip(fields,wanted):
+            texts=[row[k] for k in aliases if isinstance(row.get(k),str)]
+            if not texts or not all(norm(v)==norm(expected) for v in texts):
+                diagnostic={k:{"length":len(row[k]),"matches_expected":norm(row[k])==norm(expected)}
+                            for k in aliases if isinstance(row.get(k),str)}
+                print("MILESTONE_TEXT_CHECK="+json.dumps({
+                    "fields":sorted(k for k in row if re.fullmatch(r"[a-z_]{1,40}",k)),
+                    "expected_field":aliases[0],"comparison":diagnostic}),flush=True)
+                raise Stop("Milestone text read-back differs; do not overwrite")
     desired={existing[ids[n]]:MILESTONES[n] for n in READING_ORDER if n in MILESTONES}
     current=read_milestones()
     require(set(current)<=set(desired),"Unexpected existing milestone")
@@ -230,13 +245,11 @@ def organize(api,ids,report,save):
         if old is None:
             api.call(path+"/milestones","POST",{"item_id":iid,"milestone_title":title,"milestone_description":desc})
         else:
-            require(old.get("milestone_title")==title and norm(old.get("milestone_description"))==norm(desc),
-                    "Existing milestone differs; do not overwrite")
+            validate_milestone(old,title,desc)
     current=read_milestones()
     require(set(current)==set(desired),"Incomplete milestone list")
     for iid,(title,desc) in desired.items():
-        require(current[iid].get("milestone_title")==title and norm(current[iid].get("milestone_description"))==norm(desc),
-                "Milestone final read-back differs")
+        validate_milestone(current[iid],title,desc)
     p=proposal_detail(api,pid)
     require(validate_proposal(p,ids,fields)==existing and p.get("goal_item_ids")==goals and p.get("item_order")==order,
             "Final proposal structure changed")
