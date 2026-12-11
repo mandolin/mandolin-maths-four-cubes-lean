@@ -13,14 +13,14 @@ The following definitions give the actual eleven-parameter map G of Section 1
 of Wang Mite's English preprint v1.2. They do not specify an arbitrary map.
 The Eisenstein coefficient pair (a,b) denotes a+b*omega, omega^2=-1-omega.
 All operations in G are polynomial ring operations, with no division or
-input restrictions. Only the two displayed headline claims have proof holes.
+input restrictions. The two displayed headline claims concern this concrete map.
 No lower bound on the number of maps or on the number of parameters is claimed.
 -/
 
-namespace FourCubes
+namespace FourCubes.Palomar
 
 /-- Coefficients in the basis \(1,\omega\), with \(\omega^2=-1-\omega\). -/
-@[ext] structure Eisenstein (R : Type*) where
+structure Eisenstein (R : Type*) where
   re : R
   im : R
 
@@ -35,26 +35,15 @@ def mul (a b : Eisenstein R) : Eisenstein R :=
 /-- Embed a scalar as a coefficient pair with second coordinate zero. -/
 def scalar (r : R) : Eisenstein R := ⟨r, 0⟩
 
-instance : CommMonoid (Eisenstein R) where
+-- The statement uses only multiplication of coefficient pairs, not a monoid
+-- law or an extensionality proof. This keeps its dependency closure arithmetic.
+instance instMulEisenstein : Mul (Eisenstein R) where
   mul := mul
-  one := scalar 1
-  mul_assoc a b c := by
-    change mul (mul a b) c = mul a (mul b c)
-    ext <;> simp only [mul] <;> ring
-  mul_comm a b := by
-    change mul a b = mul b a
-    ext <;> simp only [mul] <;> ring
-  one_mul a := by
-    change mul (scalar 1) a = a
-    ext <;> simp [mul, scalar]
-  mul_one a := by
-    change mul a (scalar 1) = a
-    ext <;> simp [mul, scalar]
 
-instance : Add (Eisenstein R) where
+instance instAddEisenstein : Add (Eisenstein R) where
   add a b := ⟨a.re + b.re, a.im + b.im⟩
 
-instance : Sub (Eisenstein R) where
+instance instSubEisenstein : Sub (Eisenstein R) where
   sub a b := ⟨a.re - b.re, a.im - b.im⟩
 
 /-- The coefficient pair for omega. -/
@@ -74,7 +63,7 @@ end Eisenstein
 open Eisenstein (conj generator lambda norm omega scalar)
 
 /-- Eleven freely chosen parameters, in the order (u,v,n,r1,s1,r2,s2,r3,s3,t,k). -/
-@[ext] structure Parameters (R : Type*) where
+structure Parameters (R : Type*) where
   u : R
   v : R
   n : R
@@ -94,7 +83,7 @@ structure Triple (R : Type*) where
   c : R
 
 /-- An ordered quadruple, with coordinates (x,y,z,w). -/
-@[ext] structure Quadruple (R : Type*) where
+structure Quadruple (R : Type*) where
   x : R
   y : R
   z : R
@@ -205,7 +194,6 @@ def formula (p : Parameters R) : Quadruple R :=
 
 end Formula
 
-namespace Palomar
 
 /-- Every choice of eleven unrestricted integer inputs gives a solution.
 This includes vanishing norms, zero coordinates and k = 0. -/
@@ -219,5 +207,4 @@ theorem complete_ordered_solution (x : Quadruple ℤ) :
       formula P = x ∨ (formula P).rotate = x ∨ (formula P).rotate.rotate = x := by
   sorry
 
-end Palomar
-end FourCubes
+end FourCubes.Palomar
