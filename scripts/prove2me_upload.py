@@ -2,8 +2,8 @@
 """Prepare and optionally stage the exact validated FourCubes payload privately.
 
 No public publishing endpoint is implemented. No credential is stored on disk.
-Write requests are never retried automatically. A collision or ambiguous
-response stops the run for reconciliation with the account's publish history.
+Write requests are never retried automatically. On restart the account's
+publish/proof history is reconciled against the exact audited payload.
 """
 import argparse
 import hashlib
@@ -18,6 +18,7 @@ import urllib.request
 import uuid
 import zipfile
 from prove2me_cross_version import compare as compare_port
+from prove2me_resume import Resume, Pause, Stop
 
 BASE = "https://prove2.me/api/v1"
 SOURCE_COMMIT = "654c1e2b3b4821971a741781142a89a53731413a"
@@ -112,23 +113,45 @@ class API:
         self.opener=urllib.request.build_opener(NoRedirect())
     def call(self,path,method="GET",obj=None,body=None,content_type="application/json",auth=True):
         require(path.startswith("/") and not path.startswith("//"),"Invalid API path")
-        if auth and time.monotonic()>=self.expires:
-            ans=self.call("/agent/refresh","POST",{"api_key":self.key},auth=False)
-            self.token=ans["access_token"]
-            self.expires=time.monotonic()+3000
-        hdr={"Accept":"application/json"}
-        if auth: hdr["Authorization"]="Bearer "+self.token
+        # Never retry a POST: the server may have accepted it before an
+        # interrupted response. GETs are safe to retry, including one token
+        # refresh on HTTP 401.
+        tries=4 if method=="GET" else 1
+        label=path.split("?")[0].split("/")[1]
+        refreshed=False
         if obj is not None: body=json.dumps(obj,ensure_ascii=False).encode()
-        if body is not None: hdr["Content-Type"]=content_type
-        request=urllib.request.Request(BASE+path,data=body,headers=hdr,method=method)
-        try:
-            with self.opener.open(request,timeout=60) as res:
-                return json.loads(res.read(10_000_000))
-        except urllib.error.HTTPError as exc:
-            # Never print server body: an authentication error might echo secrets.
-            raise RuntimeError(f"{method} {path.split('?')[0]} returned HTTP {exc.code}; inspect account history before retrying a write") from None
-        except (urllib.error.URLError,TimeoutError):
-            raise RuntimeError(f"{method} {path.split('?')[0]} transport failure; reconcile history before retrying a write") from None
+        for attempt in range(tries):
+            if auth and time.monotonic()>=self.expires:
+                ans=self.call("/agent/refresh","POST",{"api_key":self.key},auth=False)
+                self.token=ans["access_token"]
+                self.expires=time.monotonic()+3000
+            hdr={"Accept":"application/json"}
+            if auth: hdr["Authorization"]="Bearer "+self.token
+            if body is not None: hdr["Content-Type"]=content_type
+            request=urllib.request.Request(BASE+path,data=body,headers=hdr,method=method)
+            delay=5*(attempt+1)
+            try:
+                with self.opener.open(request,timeout=60) as res:
+                    return json.loads(res.read(10_000_000))
+            except urllib.error.HTTPError as exc:
+                if method=="GET" and attempt+1<tries:
+                    if exc.code==401 and auth and not refreshed:
+                        self.expires=0
+                        refreshed=True
+                        continue
+                    if exc.code in {429,500,502,503,504}:
+                        retry=exc.headers.get("Retry-After","")
+                        if retry.isdigit():delay=max(delay,min(int(retry),120))
+                        time.sleep(delay)
+                        continue
+                # No raw response or private identifiers in public logs.
+                raise RuntimeError(f"{method} /{label} returned HTTP {exc.code}; inspect account history before retrying a write") from None
+            except (urllib.error.URLError,TimeoutError,json.JSONDecodeError):
+                if method=="GET" and attempt+1<tries:
+                    time.sleep(delay)
+                    continue
+                raise RuntimeError(f"{method} /{label} transport or response failure; reconcile history before retrying a write") from None
+        raise RuntimeError("Read retry budget exhausted")
     def lookup(self,item):
         k=item["kind"]
         collection="definitions" if k=="definition" else "theorems"
@@ -138,15 +161,6 @@ class API:
         require(isinstance(records,list) and len(records)<=1 and int(data["total"])==len(records),"Unexpected exact-name search response")
         require(all(x[k+"_name"]==item["name"] for x in records),"Exact-name search returned unrelated record")
         return records
-    def wait(self,path,good,busy,label):
-        until=time.monotonic()+900
-        while time.monotonic()<until:
-            r=self.call(path)
-            s=r["status"]
-            if s==good:return r
-            require(s in busy,f"{label}: server status {s}; inspect publish or proof history")
-            time.sleep(8)
-        raise RuntimeError(label+": poll deadline; request may remain active, do not resubmit")
     def proof(self,ident,solution,explanation):
         boundary="p2m"+uuid.uuid4().hex
         chunks=[]
@@ -170,7 +184,9 @@ def main():
     (a.out/"port-audit.json").write_text(json.dumps(port_audit,indent=2)+"\n")
     report={"source_commit":SOURCE_COMMIT,"validated_commit":STAGE_COMMIT,"archive_sha256":ARCHIVE_SHA,"definitions":4,"theorems":9,"mode":a.mode,"public_release":False,"status":"payload-checked"}
     def save():
-        (a.out/"status.json").write_text(json.dumps(report,indent=2)+"\n")
+        tmp=a.out/"status.json.tmp"
+        tmp.write_text(json.dumps(report,indent=2)+"\n")
+        tmp.replace(a.out/"status.json")
     save()
     print("Exact validated archive and all 13 private payloads checked; no public writes.")
     if a.mode=="dry-run":return
@@ -182,56 +198,38 @@ def main():
     # Never accept licensing terms on the user's behalf.
     envs=api.call("/environments")["environments"]
     require(any(x["mathlib_rev"]==ENV and x["toolchain"]==TOOLCHAIN for x in envs),"Pinned Lean/Mathlib environment unavailable")
-    occupied=[]
-    for item in items:
-        if api.lookup(item): occupied.append(item["name"])
-    report["occupied_names"]=occupied
-    report["status"]="preflight-complete"
-    save()
-    print("Environment confirmed; occupied exact names:",len(occupied))
-    for name in occupied:print("Occupied:",name)
-    if a.mode=="preflight":return
-    require(not occupied,"Stop before writing: existing names require reconciliation; no duplicate submissions")
-    report["status"]="private-staging"
-    report["completed"]=[]
-    save()
-    for item in items:
-        name=item["name"]
-        k=item["kind"]
-        require(not api.lookup(item),"Name appeared after preflight; stop")
-        req=item["request"]
-        require(req["private"] is True,"Public write forbidden")
-        if k=="definition":
-            ans=api.call("/submit-definition","POST",req)
-            job=ans["job_id"]
-        else:
-            ans=api.call("/submit-problem","POST",req)
-            require(not ans.get("errors"),"Problem rejected before queueing")
-            job=ans.get("job_id") or ans["jobs"][0]["job_id"]
-        # Jobs are retained by Prove2Me. No retry on ambiguous writes.
-        print("Queued private "+k+": "+name)
-        result=api.wait("/publish-jobs/"+urllib.parse.quote(job,safe=""),"PUBLISHED",{"PENDING","COMPILING"},name)
-        require(result.get("visibility")=="private","Unexpected publish visibility; stop")
-        records=api.lookup(item)
-        require(len(records)==1,"Published record not found")
-        row=records[0]
-        require(row.get("visibility")=="private" and row.get("mathlib_rev")==ENV,"Read-back environment/visibility mismatch")
-        if k=="definition":
-            require(norm(row["definition"])==norm(req["definition"]),"Definition read-back mismatch")
-        else:
-            require(norm(row["preamble"])==norm(req["preamble"]) and norm(row["formal_statement"])==norm(req["formal_statement"]),"Statement read-back mismatch")
-            ident=row["theorem_id"]
-            require(ident==result["theorem_id"],"Published theorem ID mismatch")
-            ans=api.proof(ident,item["solution"],item["explanation"])
-            sub=ans["submission_id"]
-            api.wait("/verify?"+urllib.parse.urlencode({"submission_id":sub}),"ACCEPTED",{"PENDING"},name)
-            require(api.lookup(item)[0]["status"]=="Proved","Proof accepted but node is not Proved")
-        report["completed"].append(name)
+    if a.mode=="preflight":
+        occupied=[]
+        for item in items:
+            if api.lookup(item): occupied.append(item["name"])
+        report["occupied_names"]=occupied
+        report["status"]="preflight-complete"
         save()
-        print("Private "+k+" verified: "+name)
-    report["status"]="all-private-verified"
+        print("Environment confirmed; existing exact names:",len(occupied),flush=True)
+        return
+    require(a.mode=="stage-private","Unknown staging mode")
+    report["status"]="private-staging"
     save()
-    print("All four definitions and nine theorems verified privately; public release requires separate consent.")
+    session=Resume(api,items,ENV,report,save)
+    try:
+        session.run()
+    except Pause as exc:
+        report["status"]="paused-resumable"
+        report["reason"]=str(exc)
+        save()
+        print("PAUSED: "+str(exc),flush=True)
+        raise SystemExit(75) from None
+    except (Stop,RuntimeError) as exc:
+        report["status"]="stopped-inspection-required"
+        report["reason"]=str(exc)
+        save()
+        print("STOP: "+str(exc),flush=True)
+        raise SystemExit(1) from None
+    except Exception:
+        report["status"]="stopped-unexpected-response"
+        save()
+        print("STOP: unexpected response; reconcile account history before continuing.",flush=True)
+        raise SystemExit(1) from None
 
 if __name__=="__main__":
     main()
